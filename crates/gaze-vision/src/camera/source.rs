@@ -514,7 +514,7 @@ pub(super) fn check_trusted_node(
         anyhow::bail!("camera {node} is not connected");
     }
     let voucher = if opt_in.enabled {
-        "cameras.allow_nonphysical_rgb vouches for it".to_string()
+        "cameras.allow_nonphysical_* vouches for it".to_string()
     } else {
         let Some(bridge) = bridge else {
             anyhow::bail!("refusing {node}: not a physical camera (virtual or loopback?)")
@@ -1357,6 +1357,7 @@ mod tests {
         let cameras = CameraConfig {
             rgb: "primary".into(),
             allow_nonphysical_rgb: false,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: false,
             ir: String::new(),
             ir_frame_width: None,
@@ -1412,6 +1413,7 @@ mod tests {
         CameraConfig {
             rgb: rgb.into(),
             allow_nonphysical_rgb: false,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: false,
             ir: ir.to_string(),
             ir_frame_width: None,
@@ -1519,6 +1521,7 @@ mod tests {
         let cameras = CameraConfig {
             rgb: "primary".into(),
             allow_nonphysical_rgb: false,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: false,
             ir: "/dev/video2".to_string(),
             ir_frame_width: None,
@@ -1542,6 +1545,7 @@ mod tests {
         let cameras = CameraConfig {
             rgb: "".into(),
             allow_nonphysical_rgb: false,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: false,
             ir: "/dev/video2".to_string(),
             ir_frame_width: None,
@@ -1694,6 +1698,7 @@ mod tests {
         let cameras = CameraConfig {
             rgb: "primary".into(),
             allow_nonphysical_rgb: false,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: false,
             ir: "pipewiresrc target-object=device-name".to_string(),
             ir_frame_width: None,

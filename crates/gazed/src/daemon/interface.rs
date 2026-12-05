@@ -714,6 +714,7 @@ impl AuthDaemon {
                                 &ir_device_clone,
                                 config_clone.cameras.ir_frame_size(),
                                 config_clone.cameras.ir_bridge_source(),
+                                config_clone.cameras.nonphysical_ir_opt_in(),
                             ) {
                                 Ok(c) => c,
                                 Err(e) => {
@@ -795,6 +796,7 @@ impl AuthDaemon {
                         &ir_device_clone,
                         config_clone.cameras.ir_frame_size(),
                         config_clone.cameras.ir_bridge_source(),
+                        config_clone.cameras.nonphysical_ir_opt_in(),
                     ) {
                         Ok(c) => c,
                         Err(e) => {

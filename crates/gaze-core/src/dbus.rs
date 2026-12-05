@@ -218,6 +218,7 @@ impl From<DbusCameraConfig> for CameraConfig {
         Self {
             rgb,
             allow_nonphysical_rgb: false,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: false,
             ir: cameras.ir,
             ir_frame_width: None,

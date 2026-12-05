@@ -458,21 +458,22 @@ impl Camera {
         camera_source: &str,
         frame_size: Option<(u32, u32)>,
         bridge: Option<gaze_core::config::BridgeSource<'_>>,
+        opt_in: gaze_core::config::NonphysicalRgbOptIn,
     ) -> anyhow::Result<Self> {
-        Self::open_ir_privileged_with_prewarm(camera_source, frame_size, bridge, None)
+        Self::open_ir_privileged_with_prewarm(camera_source, frame_size, bridge, opt_in, None)
     }
 
     pub fn prewarm_ir_privileged(
         camera_source: &str,
         frame_size: Option<(u32, u32)>,
         bridge: Option<gaze_core::config::BridgeSource<'_>>,
+        opt_in: gaze_core::config::NonphysicalRgbOptIn,
     ) -> anyhow::Result<PrewarmedIrCamera> {
         if parse_libcamera_spec(camera_source).is_some()
             || pipewire_libcamera_target(camera_source).is_some()
         {
             anyhow::bail!("libcamera sources do not support V4L2 wake prewarm");
         }
-        let opt_in = gaze_core::config::NonphysicalRgbOptIn::default();
         let node =
             resolve_privileged_node(camera_source, false, opt_in.enabled).ok_or_else(|| {
                 anyhow::anyhow!("cannot resolve privileged IR node for {camera_source:?}")
@@ -502,13 +503,13 @@ impl Camera {
         camera_source: &str,
         frame_size: Option<(u32, u32)>,
         bridge: Option<gaze_core::config::BridgeSource<'_>>,
+        opt_in: gaze_core::config::NonphysicalRgbOptIn,
         prewarmed: Option<PrewarmedIrCamera>,
     ) -> anyhow::Result<Self> {
         if let Some(mut warm) = prewarmed
             && parse_libcamera_spec(camera_source).is_none()
             && pipewire_libcamera_target(camera_source).is_none()
         {
-            let opt_in = gaze_core::config::NonphysicalRgbOptIn::default();
             if let Some(node) = resolve_privileged_node(camera_source, false, opt_in.enabled)
                 && check_trusted_node(&node, bridge, opt_in).is_ok()
                 && !node_requires_forced_ir_yuy2(&node, false)
@@ -536,7 +537,7 @@ impl Camera {
             false,
             frame_size,
             bridge,
-            gaze_core::config::NonphysicalRgbOptIn::default(),
+            opt_in,
         )
     }
 
@@ -1584,7 +1585,7 @@ mod tests {
         assert!(
             Camera::open_privileged("", gaze_core::config::NonphysicalRgbOptIn::default()).is_err()
         );
-        assert!(Camera::open_ir_privileged("v4l2src device=/dev/video0", None, None).is_err());
+        assert!(Camera::open_ir_privileged("v4l2src device=/dev/video0", None, None, gaze_core::config::NonphysicalRgbOptIn::default()).is_err());
     }
 
     #[test]

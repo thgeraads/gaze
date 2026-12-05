@@ -280,6 +280,21 @@ fn check_ir_node(
         );
         return;
     }
+    if cameras.allow_nonphysical_ir {
+        if gaze_vision::camera::node_grants_untrusted_write(node) {
+            report.error(
+                ir_name,
+                format!("{node} is virtual and writable by unprivileged users"),
+                "Restrict the node (drop the uaccess tag and use root:video 0660 permissions).",
+            );
+        } else {
+            report.pass(
+                ir_name,
+                format!("{node} is virtual (allowed by cameras.allow_nonphysical_ir)"),
+            );
+        }
+        return;
+    }
     if let Err(err) = cameras.validate_ir_bridge_source() {
         report.error(
             ir_name,

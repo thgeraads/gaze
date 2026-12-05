@@ -72,6 +72,7 @@ async fn trigger_wake_prewarm(prewarm: WakePrewarm, conn: zbus::Connection) {
             &sources.ir,
             cameras.ir_frame_size(),
             cameras.ir_bridge_source(),
+            cameras.nonphysical_ir_opt_in(),
         )
     })
     .await;

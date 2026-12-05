@@ -12,20 +12,53 @@ pub fn enumerate_cameras() -> anyhow::Result<Vec<(String, String)>> {
         node: None,
     }];
     cameras.extend(collect_camera_entries(Some(true))?);
+    cameras.extend(collect_virtual_v4l2_entries());
     Ok(label_camera_entries(cameras))
 }
 
 pub fn enumerate_ir_cameras() -> anyhow::Result<Vec<(String, String)>> {
-    let mono = collect_camera_entries(Some(false))?;
-    if !mono.is_empty() {
-        return Ok(label_camera_entries(mono));
+    let mut cameras = collect_camera_entries(Some(false))?;
+    if cameras.is_empty() {
+        let all = collect_camera_entries(None)?;
+        if all.len() >= 2 {
+            cameras = all;
+        }
     }
+    cameras.extend(collect_virtual_v4l2_entries());
+    Ok(label_camera_entries(cameras))
+}
 
-    let all = collect_camera_entries(None)?;
-    if all.len() < 2 {
-        return Ok(Vec::new());
+pub(super) fn collect_virtual_v4l2_entries() -> Vec<CameraEntry> {
+    let Ok(entries) = std::fs::read_dir("/sys/class/video4linux") else {
+        return Vec::new();
+    };
+    let mut cameras = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(dev_name) = name.to_str() else {
+            continue;
+        };
+        if !dev_name.starts_with("video") {
+            continue;
+        }
+        let node = format!("/dev/{dev_name}");
+        if !std::path::Path::new(&node).exists() || is_physical_node(&node) {
+            continue;
+        }
+        let label = std::fs::read_to_string(entry.path().join("name"))
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("{s} ({node})"))
+            .unwrap_or_else(|| node.clone());
+        cameras.push(CameraEntry {
+            display_name: label,
+            target: node.clone(),
+            node: Some(node),
+        });
     }
-    Ok(label_camera_entries(all))
+    cameras.sort_by(|a, b| a.target.cmp(&b.target));
+    cameras
 }
 
 /// Lists the RGB cameras with a trailing "None (IR only)" entry, kept last so an unlisted

@@ -492,6 +492,8 @@ pub struct CameraConfig {
     #[serde(default)]
     pub allow_nonphysical_rgb: bool,
     #[serde(default)]
+    pub allow_nonphysical_ir: bool,
+    #[serde(default)]
     pub allow_untrusted_rgb_writers: bool,
     #[serde(default)]
     pub ir: String,
@@ -716,6 +718,13 @@ impl CameraConfig {
         }
     }
 
+    pub fn nonphysical_ir_opt_in(&self) -> NonphysicalRgbOptIn {
+        NonphysicalRgbOptIn {
+            enabled: self.allow_nonphysical_ir,
+            allow_untrusted_writers: false,
+        }
+    }
+
     /// Copies the file-only bridge provenance keys from `current`. D-Bus config
     /// updates cannot carry them; without this a GUI save would clear them.
     pub fn inherit_ir_bridge_source(&mut self, current: &CameraConfig) {
@@ -727,6 +736,7 @@ impl CameraConfig {
     pub fn inherit_nonphysical_rgb(&mut self, current: &CameraConfig) {
         let opt_in = current.nonphysical_rgb_opt_in();
         self.allow_nonphysical_rgb = opt_in.enabled;
+        self.allow_nonphysical_ir = current.allow_nonphysical_ir;
         self.allow_untrusted_rgb_writers = opt_in.allow_untrusted_writers;
     }
 
@@ -1013,6 +1023,7 @@ impl Default for CameraConfig {
         Self {
             rgb: default_rgb_device(),
             allow_nonphysical_rgb: false,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: false,
             ir: String::new(),
             emitter_enabled: false,
@@ -1036,10 +1047,11 @@ const OPTIONAL_CONFIG_KEYS: [(&str, &str); 5] = [
     ("cameras", "fallback"),
 ];
 
-const FILE_ONLY_CONFIG_KEYS: [&str; 7] = [
+const FILE_ONLY_CONFIG_KEYS: [&str; 8] = [
     "liveness.ir_model",
     "liveness.ir_threshold",
     "cameras.allow_nonphysical_rgb",
+    "cameras.allow_nonphysical_ir",
     "cameras.allow_untrusted_rgb_writers",
     "cameras.ir_source_marker",
     "cameras.ir_source_driver",
@@ -2513,6 +2525,7 @@ mod tests {
             cameras: CameraConfig {
                 rgb: "primary".into(),
                 allow_nonphysical_rgb: true,
+                allow_nonphysical_ir: false,
                 allow_untrusted_rgb_writers: true,
                 ir: "pipewiresrc target-object=some-ir-camera".to_string(),
                 emitter_enabled: true,
@@ -3244,6 +3257,7 @@ level = "low""#,
 
         let valid = CameraConfig {
             allow_nonphysical_rgb: true,
+            allow_nonphysical_ir: false,
             allow_untrusted_rgb_writers: true,
             ..CameraConfig::default()
         };
